@@ -1,0 +1,26 @@
+{
+  "avd": {
+    "name": "aoh3_avd",
+    "apiLevel": 30,
+    "systemImage": "system-images;android-30;google_apis;x86_64",
+    "device": "pixel_5",
+    "ramMb": 2048,
+    "cores": 2,
+    "heapMb": 512,
+    "diskMb": 4096,
+    "gpu": "swiftshader_indirect",
+    "headless": true,
+    "noAudio": true,
+    "noSnapshot": true
+  },
+  "timeouts": {
+    "bootSec": 240,
+    "installSec": 120,
+    "launchSec": 60
+  },
+  "screen": {
+    "width": 1280,
+    "height": 720,
+    "density": 240
+  }
+}

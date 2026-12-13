@@ -1,0 +1,21 @@
+{
+  "name": "aoh3-cloud-emulator-backend",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Backend for AoH3 Cloud Emulator: sessions, API and WebSocket signalling in front of a real Android emulator.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "check-env": "node ../scripts/check-environment.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "license": "MIT"
+}

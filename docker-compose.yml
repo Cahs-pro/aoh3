@@ -1,0 +1,38 @@
+# Web/API server only (no emulator inside: it needs KVM, see yapilacaklar.md). Requires a .env file (copy .env.example) with SESSION_SECRET set.
+#   docker compose up --build
+# Then open http://localhost:3000
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3000:3000"   # loopback only; put a TLS reverse proxy in front for anything public
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m           # temporary APK uploads live here and vanish with the container
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    restart: unless-stopped
+
+  # Reminder of the isolation boundary: if you move the Android emulator off the API host, it
+  # runs in its own container/host, never inside the API container, and its ADB port is never published.
+  #
+  # emulator:
+  #   build: ./emulator
+  #   devices: ["/dev/kvm"]
+  #   mem_limit: 4g
+  #   cpus: 2.0
+  #   networks: [emulator-internal]
+  #
+  # networks:
+  #   emulator-internal:
+  #     internal: true

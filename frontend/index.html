@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b1c">
+  <meta name="description" content="Play your own legally obtained Age of History 3 Android APK in the browser through a real Android emulator.">
+  <title>AoH3 Cloud Emulator</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#stage">Skip to game screen</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="logo-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#4f8bff"/>
+            <stop offset="1" stop-color="#8b5cf6"/>
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="22" fill="none" stroke="url(#logo-grad)" stroke-width="4"/>
+        <path d="M32 10v44M10 32h44" stroke="url(#logo-grad)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M32 17l6 15-6 15-6-15z" fill="url(#logo-grad)"/>
+      </svg>
+      <div class="brand-text">
+        <h1>AoH3 <span>Cloud Emulator</span></h1>
+        <p>Your own Age of History 3 APK, running in a real Android emulator</p>
+      </div>
+    </div>
+
+    <div class="pills" role="status" aria-live="polite">
+      <span class="pill" id="pill-connection" data-tone="warn">
+        <i aria-hidden="true"></i><b>Connection</b><em id="pill-connection-text">Connecting…</em>
+      </span>
+      <span class="pill" id="pill-emulator" data-tone="idle">
+        <i aria-hidden="true"></i><b>Emulator</b><em id="pill-emulator-text">Checking…</em>
+      </span>
+    </div>
+
+    <nav class="top-actions" aria-label="Site">
+      <button type="button" class="btn ghost" id="btn-instructions">Instructions</button>
+      <button type="button" class="btn ghost" id="btn-settings">Settings</button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="stage-wrap" id="stage-wrap" aria-label="Game">
+      <div class="stage" id="stage" tabindex="0" aria-label="Android emulator screen">
+        <canvas id="screen" class="screen" width="1280" height="720" hidden></canvas>
+
+        <div class="overlay" id="overlay">
+          <div class="spinner" id="spinner" hidden></div>
+          <h2 id="overlay-title">Connecting…</h2>
+          <p id="overlay-text">Contacting the emulator server.</p>
+          <ul class="reasons" id="overlay-reasons" hidden></ul>
+          <button type="button" class="btn primary" id="overlay-action" hidden>Retry</button>
+        </div>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="Game controls">
+        <button type="button" class="btn primary" id="btn-start" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+          Start Game
+        </button>
+        <button type="button" class="btn danger" id="btn-stop" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+          Stop
+        </button>
+        <button type="button" class="btn secondary" id="btn-back" disabled title="Android Back button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Back
+        </button>
+        <span class="spacer"></span>
+        <span class="timer" id="session-timer" hidden>Session <b id="session-timer-text">--:--</b></span>
+        <button type="button" class="btn secondary" id="btn-fullscreen" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="btn-fullscreen-text">Fullscreen</span>
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card" aria-labelledby="upload-h">
+        <h2 id="upload-h">1 · Upload your APK</h2>
+
+        <input type="file" id="apk-input" accept=".apk,application/vnd.android.package-archive" hidden>
+        <label class="dropzone" id="dropzone" for="apk-input" tabindex="0" role="button" aria-describedby="drop-hint">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <strong>Drop your APK here</strong>
+          <span id="drop-hint">or click to choose a file · up to <span id="max-size">300 MB</span></span>
+        </label>
+
+        <div class="file" id="file-info" hidden>
+          <div class="file-row">
+            <span class="file-name" id="file-name"></span>
+            <button type="button" class="link" id="btn-clear-file">Remove</button>
+          </div>
+          <div class="file-meta" id="file-meta"></div>
+        </div>
+
+        <p class="msg" id="upload-msg" role="alert" hidden></p>
+
+        <div class="progress" id="progress" hidden>
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <button type="button" class="btn secondary wide" id="btn-upload" disabled>Upload &amp; install</button>
+
+        <ol class="steps" id="steps" aria-label="Install progress">
+          <li data-step="validate" data-state="idle">Validate file</li>
+          <li data-step="upload" data-state="idle">Upload</li>
+          <li data-step="install" data-state="idle">Install on emulator</li>
+          <li data-step="launch" data-state="idle">Launch game</li>
+        </ol>
+      </section>
+
+      <section class="card" aria-labelledby="status-h">
+        <h2 id="status-h">Server status</h2>
+        <dl class="kv">
+          <dt>Server</dt><dd id="kv-server">–</dd>
+          <dt>Session</dt><dd id="kv-session">–</dd>
+          <dt>APK</dt><dd id="kv-apk">–</dd>
+          <dt>Emulator</dt><dd id="kv-emulator">–</dd>
+          <dt>Streaming</dt><dd id="kv-streaming">–</dd>
+        </dl>
+        <h3>Environment checks</h3>
+        <ul class="checks" id="checks"><li class="muted">Waiting for the server…</li></ul>
+      </section>
+
+      <section class="card note">
+        <p><strong>Bring your own APK.</strong> This site does not include or distribute the game. Upload only a copy you are legally entitled to use.</p>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="dlg-settings" aria-labelledby="dlg-settings-h">
+    <form method="dialog" class="dlg">
+      <h2 id="dlg-settings-h">Settings</h2>
+
+      <label class="field">
+        <span>Backend URL</span>
+        <input type="url" id="set-backend" placeholder="Same server (default)" autocomplete="off" spellcheck="false">
+        <small>Only needed when this page is hosted separately from the emulator server.</small>
+      </label>
+
+      <label class="field">
+        <span>Screen scaling</span>
+        <select id="set-scale">
+          <option value="contain">Fit (keep aspect ratio)</option>
+          <option value="cover">Fill (crop edges)</option>
+          <option value="fill">Stretch</option>
+        </select>
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="set-keyboard" checked>
+        <span>Send keyboard input to the game while the screen is focused</span>
+      </label>
+
+      <p class="msg" id="settings-msg" role="alert" hidden></p>
+
+      <div class="dlg-actions">
+        <button type="button" class="btn ghost" id="btn-settings-reset">Reset</button>
+        <span class="spacer"></span>
+        <button type="submit" class="btn ghost" value="cancel">Cancel</button>
+        <button type="button" class="btn primary" id="btn-settings-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-instructions" aria-labelledby="dlg-instructions-h">
+    <form method="dialog" class="dlg">
+      <h2 id="dlg-instructions-h">How it works</h2>
+      <ol class="howto">
+        <li><strong>Run the emulator server</strong> on a computer with the Android SDK and hardware virtualization (see the project README). The website alone cannot run Android.</li>
+        <li><strong>Upload your APK</strong> of Age of History 3. It is checked, then installed into an isolated Android emulator, never run on the server itself.</li>
+        <li><strong>Press Start Game.</strong> The emulator boots, the game launches and its screen is streamed to this page.</li>
+        <li><strong>Play</strong> with the mouse or touchscreen. Use Fullscreen for the best view.</li>
+        <li><strong>Stop</strong> when you are done. Idle sessions end automatically and your uploaded file is deleted.</li>
+      </ol>
+      <p class="muted">If the status panel reports a missing component, the game cannot start until it is fixed. This page never shows a pretend screen.</p>
+      <div class="dlg-actions">
+        <span class="spacer"></span>
+        <button type="submit" class="btn primary">Got it</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-access" aria-labelledby="dlg-access-h">
+    <form class="dlg" id="form-access">
+      <h2 id="dlg-access-h">Access code</h2>
+      <p class="muted">This server is private. Enter the access code to open a session.</p>
+      <label class="field">
+        <span>Code</span>
+        <input type="password" id="access-code" autocomplete="off" required>
+      </label>
+      <p class="msg" id="access-msg" role="alert" hidden></p>
+      <div class="dlg-actions">
+        <span class="spacer"></span>
+        <button type="submit" class="btn primary">Connect</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
